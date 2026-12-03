@@ -1,0 +1,2262 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simple Bank | Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --navy:#101d35;
+    --navy-light:#192b49;
+    --blue:#3867f5;
+    --blue-light:#edf2ff;
+    --text:#17243b;
+    --muted:#8792a5;
+    --bg:#f5f7fb;
+    --white:#ffffff;
+    --border:#edf0f5;
+    --green:#20ad78;
+    --red:#e45d69;
+}
+
+* {
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+}
+
+body {
+    font-family:'DM Sans',sans-serif;
+    background:var(--bg);
+    color:var(--text);
+}
+
+button,input,select,textarea {
+    font:inherit;
+}
+
+button {
+    cursor:pointer;
+    border:none;
+}
+
+.hidden {
+    display:none!important;
+}
+
+/* LOGIN */
+
+.login-screen {
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:25px;
+    background:
+        radial-gradient(circle at 15% 15%,#284b86 0,transparent 35%),
+        radial-gradient(circle at 90% 90%,#1d3970 0,transparent 35%),
+        #101d35;
+    opacity:1;
+    transform:scale(1);
+    transition:opacity .5s ease,transform .5s ease;
+}
+
+.login-screen.is-leaving {
+    opacity:0;
+    transform:scale(.98);
+    pointer-events:none;
+}
+
+.login-card {
+    background:white;
+    width:100%;
+    max-width:430px;
+    padding:42px 35px;
+    border-radius:22px;
+    box-shadow:0 25px 80px rgba(0,0,0,.2);
+}
+
+.login-brand {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:42px;
+}
+
+.brand-mark {
+    width:43px;
+    height:43px;
+    background:#eef2ff;
+    border-radius:13px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+}
+
+.brand-mark img {
+    width:100%;
+    height:100%;
+    object-fit:contain;
+}
+
+.brand-name {
+    font-family:'Manrope',sans-serif;
+    font-size:19px;
+    font-weight:800;
+    letter-spacing:-.6px;
+}
+
+.login-card h1 {
+    font-family:'Manrope',sans-serif;
+    font-size:27px;
+    margin-bottom:9px;
+}
+
+.login-subtitle {
+    color:var(--muted);
+    font-size:14px;
+    margin-bottom:30px;
+    line-height:1.6;
+}
+
+.form-group {
+    margin-bottom:19px;
+}
+
+.form-group label {
+    display:block;
+    font-size:13px;
+    font-weight:700;
+    margin-bottom:9px;
+}
+
+.form-group input {
+    width:100%;
+    padding:15px;
+    border:1px solid #e3e8f0;
+    border-radius:10px;
+    outline:none;
+    background:#fafbfe;
+    font-size:14px;
+}
+
+.form-group input:focus {
+    border-color:var(--blue);
+    background:white;
+}
+
+.login-btn {
+    width:100%;
+    padding:16px;
+    border-radius:10px;
+    background:var(--blue);
+    color:white;
+    font-weight:700;
+    margin-top:8px;
+    transition:.2s;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    min-height:51px;
+}
+
+.login-btn:hover {
+    background:#2854df;
+    transform:translateY(-1px);
+}
+
+.login-btn:disabled {
+    cursor:wait;
+}
+
+.login-btn.is-loading {
+    opacity:.85;
+}
+
+.login-btn.is-loading::after {
+    content:"";
+    width:16px;
+    height:16px;
+    border:2px solid rgba(255,255,255,.4);
+    border-top-color:white;
+    border-radius:50%;
+    animation:loginSpin .7s linear infinite;
+}
+
+.login-btn.is-success {
+    background:#20ad78;
+}
+
+.login-error {
+    color:var(--red);
+    font-size:13px;
+    margin-top:14px;
+    display:none;
+    line-height:1.5;
+}
+
+.login-footer {
+    margin-top:27px;
+    color:#a1aaba;
+    text-align:center;
+    font-size:11px;
+}
+
+/* DASHBOARD */
+
+.app {
+    min-height:100vh;
+    display:flex;
+}
+
+.sidebar {
+    width:250px;
+    background:var(--navy);
+    color:white;
+    padding:28px 19px;
+    position:fixed;
+    left:0;
+    top:0;
+    bottom:0;
+    display:flex;
+    flex-direction:column;
+    z-index:10;
+}
+
+.sidebar-brand {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:0 8px;
+    margin-bottom:55px;
+}
+
+.sidebar-brand .brand-mark {
+    background:white;
+}
+
+.sidebar-brand .brand-name {
+    color:white;
+}
+
+.nav-label {
+    color:#8493ad;
+    font-size:10px;
+    font-weight:800;
+    letter-spacing:1.5px;
+    padding:0 13px;
+    margin-bottom:14px;
+}
+
+.nav-item {
+    padding:13px 14px;
+    border-radius:9px;
+    display:flex;
+    align-items:center;
+    gap:13px;
+    color:#aebbd0;
+    font-size:13px;
+    margin-bottom:6px;
+    cursor:pointer;
+    transition:.2s;
+}
+
+.nav-item:hover,
+.nav-item.active {
+    background:#263b60;
+    color:white;
+}
+
+.nav-icon {
+    width:19px;
+    text-align:center;
+    font-size:16px;
+}
+
+.sidebar-bottom {
+    margin-top:auto;
+}
+
+.sidebar-user {
+    border-top:1px solid #293a56;
+    padding:20px 5px 0;
+    display:flex;
+    align-items:center;
+    gap:10px;
+}
+
+.avatar {
+    width:36px;
+    height:36px;
+    border-radius:50%;
+    background:#dce6ff;
+    color:#315bd6;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-weight:800;
+    font-size:13px;
+}
+
+.user-name {
+    font-size:12px;
+    font-weight:700;
+}
+
+.user-role {
+    color:#8d9bb3;
+    font-size:10px;
+    margin-top:4px;
+}
+
+/* MAIN CONTENT */
+
+.main {
+    margin-left:250px;
+    width:calc(100% - 250px);
+    padding:32px 38px;
+    max-width:1600px;
+}
+
+.topbar {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:35px;
+}
+
+.welcome h1 {
+    font-family:'Manrope',sans-serif;
+    font-size:25px;
+    font-weight:800;
+}
+
+.welcome p {
+    color:var(--muted);
+    font-size:13px;
+    margin-top:6px;
+}
+
+.topbar-right {
+    display:flex;
+    align-items:center;
+    gap:17px;
+}
+
+.notification {
+    width:39px;
+    height:39px;
+    border-radius:11px;
+    background:white;
+    border:1px solid var(--border);
+    font-size:17px;
+}
+
+.top-avatar {
+    width:39px;
+    height:39px;
+    border-radius:50%;
+    background:#dce6ff;
+    color:#315bd6;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:13px;
+    font-weight:800;
+}
+
+.section-heading {
+    font-family:'Manrope',sans-serif;
+    font-size:16px;
+    font-weight:800;
+    margin-bottom:17px;
+}
+
+/* BALANCE */
+
+.balance-card {
+    background:linear-gradient(115deg,#1c3764,#315cc4 75%,#4976ed);
+    padding:29px;
+    border-radius:17px;
+    color:white;
+    position:relative;
+    overflow:hidden;
+    margin-bottom:30px;
+}
+
+.balance-card:after {
+    content:"";
+    position:absolute;
+    width:240px;
+    height:240px;
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:50%;
+    right:-55px;
+    top:-110px;
+    box-shadow:0 0 0 25px rgba(255,255,255,.04),
+               0 0 0 55px rgba(255,255,255,.03);
+}
+
+.balance-top {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    position:relative;
+    z-index:1;
+}
+
+.balance-label {
+    color:#d4e0ff;
+    font-size:13px;
+}
+
+.balance-toggle {
+    color:white;
+    background:rgba(255,255,255,.15);
+    padding:8px 12px;
+    border-radius:8px;
+    font-size:12px;
+}
+
+.balance-amount {
+    font-family:'Manrope',sans-serif;
+    font-size:36px;
+    font-weight:800;
+    letter-spacing:-1.5px;
+    margin:16px 0 25px;
+    position:relative;
+    z-index:1;
+}
+
+.balance-bottom {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    position:relative;
+    z-index:1;
+}
+
+.balance-bottom small {
+    display:block;
+    color:#c3d3f7;
+    font-size:11px;
+    margin-bottom:5px;
+}
+
+.balance-bottom strong {
+    font-size:13px;
+}
+
+.account-status {
+    background:rgba(255,255,255,.15);
+    padding:8px 12px;
+    border-radius:20px;
+    font-size:11px;
+}
+
+/* QUICK STATS */
+
+.stats-grid {
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:17px;
+    margin-bottom:32px;
+}
+
+.stat-card {
+    background:white;
+    border:1px solid var(--border);
+    padding:20px;
+    border-radius:13px;
+}
+
+.stat-top {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:17px;
+}
+
+.stat-icon {
+    width:35px;
+    height:35px;
+    border-radius:10px;
+    background:var(--blue-light);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:var(--blue);
+    font-size:17px;
+}
+
+.stat-label {
+    color:var(--muted);
+    font-size:12px;
+}
+
+.stat-value {
+    font-family:'Manrope',sans-serif;
+    font-size:21px;
+    font-weight:800;
+}
+
+/* GENERAL PANELS */
+
+.panel {
+    background:white;
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:22px;
+    margin-bottom:25px;
+}
+
+.panel-heading {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:21px;
+}
+
+.panel-heading h2 {
+    font-size:15px;
+    font-weight:800;
+}
+
+.panel-heading span {
+    color:var(--blue);
+    font-size:12px;
+    font-weight:700;
+}
+
+/* PAYMENT METHODS */
+
+.payment-grid {
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:13px;
+}
+
+.payment-item {
+    border:1px solid var(--border);
+    padding:19px 10px;
+    border-radius:12px;
+    text-align:center;
+    cursor:pointer;
+    transition:.2s;
+    background:white;
+}
+
+.payment-item:hover {
+    border-color:#b7c8ff;
+    background:#f9faff;
+    transform:translateY(-2px);
+}
+
+.pay-logo {
+    height:43px;
+    width:43px;
+    margin:0 auto 12px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+}
+
+.pay-logo img {
+    width:100%;
+    height:100%;
+    object-fit:contain;
+    padding:3px;
+}
+
+.payment-item strong {
+    font-size:12px;
+    display:block;
+}
+
+.payment-item small {
+    color:var(--muted);
+    font-size:10px;
+    display:block;
+    margin-top:5px;
+}
+
+/* WITHDRAWAL METHODS */
+
+.methods-grid {
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:13px;
+}
+
+.method-item {
+    border:1px solid var(--border);
+    border-radius:11px;
+    padding:15px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    cursor:pointer;
+    transition:.2s;
+}
+
+.method-item:hover {
+    border-color:#b7c8ff;
+    background:#f9faff;
+}
+
+.method-icon {
+    width:39px;
+    height:39px;
+    border-radius:10px;
+    background:#f2f5fb;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    font-size:18px;
+}
+
+.method-icon img {
+    width:100%;
+    height:100%;
+    object-fit:contain;
+    padding:4px;
+}
+
+.method-item strong {
+    display:block;
+    font-size:12px;
+}
+
+.method-item small {
+    color:var(--muted);
+    font-size:10px;
+    margin-top:4px;
+    display:block;
+}
+
+/* TRANSACTIONS */
+
+.transaction {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:14px 0;
+    border-bottom:1px solid var(--border);
+}
+
+.transaction:last-child {
+    border-bottom:none;
+}
+
+.tx-left {
+    display:flex;
+    align-items:center;
+    gap:12px;
+}
+
+.tx-icon {
+    width:40px;
+    height:40px;
+    border-radius:11px;
+    background:#f1f4fa;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    overflow:hidden;
+    font-size:17px;
+}
+
+.tx-icon img {
+    width:100%;
+    height:100%;
+    object-fit:contain;
+    padding:6px;
+}
+
+.tx-name {
+    font-size:12px;
+    font-weight:700;
+}
+
+.tx-date {
+    color:var(--muted);
+    font-size:10px;
+    margin-top:5px;
+}
+
+.tx-amount {
+    font-size:12px;
+    font-weight:800;
+    text-align:right;
+}
+
+.tx-status {
+    font-size:10px;
+    color:var(--green);
+    margin-top:5px;
+    text-align:right;
+}
+
+.tx-amount.debit {
+    color:var(--red);
+}
+
+/* CARDS */
+
+.cards-grid {
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:15px;
+}
+
+.bank-card {
+    min-height:175px;
+    border-radius:14px;
+    padding:20px;
+    color:white;
+    background:linear-gradient(130deg,#192b49,#315cc4);
+    position:relative;
+    overflow:hidden;
+}
+
+.bank-card.second {
+    background:linear-gradient(130deg,#242b40,#596b89);
+}
+
+.bank-card:after {
+    content:"";
+    position:absolute;
+    width:160px;
+    height:160px;
+    border-radius:50%;
+    border:1px solid rgba(255,255,255,.13);
+    right:-45px;
+    bottom:-75px;
+    box-shadow:0 0 0 20px rgba(255,255,255,.04);
+}
+
+.card-top {
+    display:flex;
+    justify-content:space-between;
+    font-size:12px;
+    font-weight:800;
+}
+
+.card-chip {
+    width:30px;
+    height:23px;
+    border-radius:5px;
+    background:linear-gradient(135deg,#f4d99c,#bd9b53);
+    margin:22px 0 13px;
+}
+
+.card-number {
+    letter-spacing:2px;
+    font-size:14px;
+    margin-bottom:16px;
+}
+
+.card-bottom {
+    display:flex;
+    justify-content:space-between;
+    font-size:10px;
+    color:#dbe4f7;
+}
+
+/* FOOTER */
+
+.demo-note {
+    text-align:center;
+    color:#a0a9b8;
+    font-size:10px;
+    padding:20px 0;
+}
+
+/* MODALS */
+
+.modal-overlay {
+    position:fixed;
+    inset:0;
+    background:rgba(12,23,42,.55);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+    z-index:100;
+}
+
+.modal-overlay.show {
+    display:flex;
+}
+
+.modal {
+    background:white;
+    border-radius:17px;
+    width:100%;
+    max-width:390px;
+    padding:30px;
+    text-align:center;
+    box-shadow:0 20px 60px rgba(0,0,0,.2);
+}
+
+.modal-icon {
+    width:54px;
+    height:54px;
+    border-radius:50%;
+    background:#edf2ff;
+    color:var(--blue);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:23px;
+    margin:0 auto 18px;
+}
+
+.modal h2 {
+    font-family:'Manrope',sans-serif;
+    font-size:19px;
+    margin-bottom:10px;
+}
+
+.modal p {
+    color:var(--muted);
+    font-size:13px;
+    line-height:1.7;
+}
+
+.modal-close {
+    width:100%;
+    padding:13px;
+    background:var(--blue);
+    color:white;
+    border-radius:9px;
+    font-weight:700;
+    margin-top:23px;
+}
+
+/* WITHDRAWAL FORM */
+
+.withdrawal-modal {
+    max-width:430px;
+    max-height:90vh;
+    overflow-y:auto;
+    text-align:left;
+}
+
+.withdrawal-modal h2 {
+    text-align:center;
+}
+
+.withdrawal-modal .modal-intro {
+    text-align:center;
+    margin-bottom:22px;
+}
+
+.withdrawal-modal .form-group {
+    margin-bottom:15px;
+}
+
+.withdrawal-modal .form-group input,
+.withdrawal-modal .form-group select,
+.withdrawal-modal .form-group textarea {
+    width:100%;
+    padding:13px;
+    border:1px solid #e3e8f0;
+    border-radius:9px;
+    outline:none;
+    background:#fafbfe;
+    font-size:13px;
+    color:var(--text);
+}
+
+.withdrawal-modal .form-group textarea {
+    resize:vertical;
+    min-height:65px;
+}
+
+.withdrawal-modal .form-group input:focus,
+.withdrawal-modal .form-group select:focus,
+.withdrawal-modal .form-group textarea:focus {
+    border-color:var(--blue);
+    background:white;
+}
+
+.demo-notice {
+    padding:12px;
+    border-radius:9px;
+    background:var(--blue-light);
+    color:#3153ad;
+    font-size:11px;
+    line-height:1.6;
+    margin:17px 0;
+}
+
+.withdrawal-error {
+    color:var(--red);
+    font-size:12px;
+    margin-top:10px;
+    display:none;
+    line-height:1.5;
+}
+
+.withdrawal-actions {
+    display:flex;
+    gap:10px;
+    margin-top:18px;
+}
+
+.withdrawal-actions button {
+    flex:1;
+    padding:13px 10px;
+    border-radius:9px;
+    font-size:13px;
+    font-weight:700;
+}
+
+.withdrawal-cancel {
+    background:#f0f2f7;
+    color:var(--text);
+}
+
+.withdrawal-submit {
+    background:var(--blue);
+    color:white;
+}
+
+.withdrawal-submit:disabled {
+    opacity:.6;
+    cursor:not-allowed;
+}
+
+.processing-spinner {
+    width:48px;
+    height:48px;
+    border:4px solid #e6ecff;
+    border-top-color:var(--blue);
+    border-radius:50%;
+    margin:5px auto 20px;
+    animation:loginSpin .8s linear infinite;
+}
+
+.success-mark {
+    width:62px;
+    height:62px;
+    border-radius:50%;
+    background:#e8f8f1;
+    color:var(--green);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:30px;
+    font-weight:800;
+    margin:0 auto 18px;
+    animation:successPop .35s ease both;
+}
+
+@keyframes successPop {
+    from {transform:scale(.5);opacity:0;}
+    to {transform:scale(1);opacity:1;}
+}
+
+@keyframes loginSpin {
+    to {transform:rotate(360deg);}
+}
+
+@keyframes loginShake {
+    0%,100% {transform:translateX(0);}
+    20%,60% {transform:translateX(-7px);}
+    40%,80% {transform:translateX(7px);}
+}
+
+@keyframes dashboardEnter {
+    from {opacity:0;transform:translateY(15px);}
+    to {opacity:1;transform:translateY(0);}
+}
+
+.login-card.shake {
+    animation:loginShake .4s ease;
+}
+
+.app.dashboard-enter {
+    animation:dashboardEnter .7s ease both;
+}
+
+/* RESPONSIVE */
+
+@media(max-width:950px) {
+    .sidebar {width:210px;}
+    .main {
+        margin-left:210px;
+        width:calc(100% - 210px);
+        padding:27px 23px;
+    }
+    .payment-grid {grid-template-columns:repeat(2,1fr);}
+}
+
+@media(max-width:680px) {
+    .sidebar {display:none;}
+    .main {
+        margin-left:0;
+        width:100%;
+        padding:22px 16px 35px;
+    }
+    .topbar {margin-bottom:25px;}
+    .welcome h1 {font-size:20px;}
+    .welcome p {font-size:11px;}
+    .balance-card {padding:22px;}
+    .balance-amount {font-size:29px;}
+    .stats-grid {grid-template-columns:1fr;gap:10px;}
+    .stat-card {padding:15px;}
+    .stat-top {margin-bottom:10px;}
+    .methods-grid {grid-template-columns:1fr;}
+    .cards-grid {grid-template-columns:1fr;}
+    .payment-grid {grid-template-columns:repeat(2,1fr);}
+    .panel {padding:17px;}
+    .login-card {padding:32px 23px;}
+    .withdrawal-modal {padding:23px;}
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+
+<section class="login-screen" id="loginScreen">
+    <div class="login-card">
+
+        <div class="login-brand">
+            <div class="brand-mark">
+                <img src="assets/simple-bank.png" alt="Simple Bank">
+            </div>
+            <div class="brand-name">Simple Bank</div>
+        </div>
+
+        <h1>Welcome back.</h1>
+
+        <p class="login-subtitle">
+            Sign in to access your personal banking dashboard.
+        </p>
+
+        <form id="loginForm">
+
+            <div class="form-group">
+                <label for="email">Email address</label>
+                <input
+                    type="email"
+                    id="email"
+                    placeholder="Enter your email"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input
+                    type="password"
+                    id="password"
+                    placeholder="Enter your password"
+                    required
+                >
+            </div>
+
+            <button class="login-btn" type="submit">
+                Sign In
+            </button>
+
+            <p class="login-error" id="loginError"></p>
+
+        </form>
+
+        <div class="login-footer">
+            © 2026 Simple Bank.
+        </div>
+
+    </div>
+</section>
+
+<!-- APPLICATION -->
+
+<div class="app hidden" id="app">
+
+    <aside class="sidebar">
+
+        <div class="sidebar-brand">
+            <div class="brand-mark">
+                <img src="assets/simple-bank.png" alt="Simple Bank">
+            </div>
+            <div class="brand-name">Simple Bank</div>
+        </div>
+
+        <div class="nav-label">MAIN MENU</div>
+
+        <div class="nav-item active" data-action>
+            <span class="nav-icon">▦</span>
+            Dashboard
+        </div>
+
+        <div class="nav-item" data-action>
+            <span class="nav-icon">↗</span>
+            Transfers
+        </div>
+
+        <div class="nav-item" data-action>
+            <span class="nav-icon">◷</span>
+            Transactions
+        </div>
+
+        <div class="nav-item" data-action>
+            <span class="nav-icon">▣</span>
+            My Cards
+        </div>
+
+        <div class="nav-label" style="margin-top:35px;">
+            ACCOUNT
+        </div>
+
+        <div class="nav-item" data-action>
+            <span class="nav-icon">♙</span>
+            Profile
+        </div>
+
+        <div class="nav-item" data-action>
+            <span class="nav-icon">⚙</span>
+            Settings
+        </div>
+
+        <div class="nav-item" id="logoutBtn">
+            <span class="nav-icon">⇥</span>
+            Logout
+        </div>
+
+        <div class="sidebar-bottom">
+            <div class="sidebar-user">
+                <div class="avatar">LS</div>
+                <div>
+                    <div class="user-name">LARRY STEELE</div>
+                    <div class="user-role">Personal Account</div>
+                </div>
+            </div>
+        </div>
+
+    </aside>
+
+    <main class="main">
+
+        <header class="topbar">
+
+            <div class="welcome">
+                <h1>Welcome, Larry 👋</h1>
+                <p>Here's what's happening with your account today.</p>
+            </div>
+
+            <div class="topbar-right">
+                <button class="notification" data-action>♧</button>
+                <div class="top-avatar">LS</div>
+            </div>
+
+        </header>
+
+        <div class="section-heading">Account Overview</div>
+
+        <!-- BALANCE -->
+
+        <section class="balance-card">
+
+            <div class="balance-top">
+                <div class="balance-label">Total Account Balance</div>
+
+                <button class="balance-toggle" id="toggleBalance">
+                    ◉ Hide balance
+                </button>
+            </div>
+
+            <div class="balance-amount" id="balanceAmount">
+                $8,400.00
+            </div>
+
+            <div class="balance-bottom">
+
+                <div>
+                    <small>Account Holder</small>
+                    <strong>LARRY STEELE</strong>
+                </div>
+
+                <div>
+                    <small>Account Type</small>
+                    <strong>Personal Checking</strong>
+                </div>
+
+                <div class="account-status">
+                    ● Active
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- PAYMENT METHODS -->
+
+        <section class="panel">
+
+            <div class="panel-heading">
+                <h2>Payment Methods</h2>
+                <span>View all →</span>
+            </div>
+
+            <div class="payment-grid">
+
+                <div class="payment-item" data-action>
+                    <div class="pay-logo">
+                        <img src="assets/paypal.png" alt="PayPal">
+                    </div>
+                    <strong>PayPal</strong>
+                    <small>Online payment</small>
+                </div>
+
+                <div class="payment-item" data-action>
+                    <div class="pay-logo">
+                        <img src="assets/cash-app.png" alt="Cash App">
+                    </div>
+                    <strong>Cash App</strong>
+                    <small>Quick payment</small>
+                </div>
+
+                <div class="payment-item" data-action>
+                    <div class="pay-logo">
+                        <img src="assets/bitcoin.png" alt="Bitcoin">
+                    </div>
+                    <strong>Bitcoin</strong>
+                    <small>Cryptocurrency</small>
+                </div>
+
+                <div class="payment-item" data-action>
+                    <div class="pay-logo">
+                        <span style="font-size:29px;color:#3867f5;">＋</span>
+                    </div>
+                    <strong>More options</strong>
+                    <small>Other methods</small>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- WITHDRAWAL METHODS -->
+
+        <section class="panel">
+
+            <div class="panel-heading">
+                <h2>Withdrawal Methods</h2>
+                <span>Manage →</span>
+            </div>
+
+            <div class="methods-grid">
+
+                <div class="method-item" data-action>
+                    <div class="method-icon">
+                        <img src="assets/paypal.png" alt="PayPal">
+                    </div>
+                    <div>
+                        <strong>PayPal</strong>
+                        <small>Withdraw to PayPal</small>
+                    </div>
+                </div>
+
+                <div class="method-item" data-action>
+                    <div class="method-icon">
+                        <img src="assets/cash-app.png" alt="Cash App">
+                    </div>
+                    <div>
+                        <strong>Cash App</strong>
+                        <small>Withdraw to Cash App</small>
+                    </div>
+                </div>
+
+                <div class="method-item" id="bankWithdrawalBtn">
+                    <div class="method-icon">
+                        <span style="font-size:20px;">🏦</span>
+                    </div>
+                    <div>
+                        <strong>Bank Transfer</strong>
+                        <small>Transfer to bank</small>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- CARDS -->
+
+        <section class="panel">
+
+            <div class="panel-heading">
+                <h2>My Cards</h2>
+                <span data-action>Manage cards →</span>
+            </div>
+
+            <div class="cards-grid">
+
+                <div class="bank-card">
+                    <div class="card-top">
+                        <span>SIMPLE BANK</span>
+                        <span>VISA</span>
+                    </div>
+
+                    <div class="card-chip"></div>
+
+                    <div class="card-number">
+                        •••• &nbsp; •••• &nbsp; •••• &nbsp; 4829
+                    </div>
+
+                    <div class="card-bottom">
+                        <span>LARRY STEELE</span>
+                        <span>12/29</span>
+                    </div>
+                </div>
+
+                <div class="bank-card second">
+                    <div class="card-top">
+                        <span>SIMPLE BANK</span>
+                        <span>MASTER CARD</span>
+                    </div>
+
+                    <div class="card-chip"></div>
+
+                    <div class="card-number">
+                        •••• &nbsp; •••• &nbsp; •••• &nbsp; 9032
+                    </div>
+
+                    <div class="card-bottom">
+                        <span>LARRY STEELE</span>
+                        <span>08/30</span>
+                    </div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- RECENT ACTIVITY -->
+
+        <section class="panel">
+
+            <div class="panel-heading">
+                <h2>Recent Activity</h2>
+                <span data-action>View all →</span>
+            </div>
+
+            <div id="recentTransactions">
+
+                <!-- ORIGINAL TRANSACTIONS: PRESERVED -->
+
+                <div class="transaction">
+
+                    <div class="tx-left">
+                        <div class="tx-icon">
+                            <img src="assets/bitcoin.png" alt="Bitcoin">
+                        </div>
+
+                        <div>
+                            <div class="tx-name">Bitcoin Payment</div>
+                            <div class="tx-date">July 30 · 10:45 AM</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="tx-amount">+$2,500.00</div>
+                        <div class="tx-status">Completed</div>
+                    </div>
+
+                </div>
+
+                <div class="transaction">
+
+                    <div class="tx-left">
+                        <div class="tx-icon">
+                            <img src="assets/paypal.png" alt="PayPal">
+                        </div>
+
+                        <div>
+                            <div class="tx-name">PayPal Transfer</div>
+                            <div class="tx-date">July 27 · 2:30 PM</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="tx-amount">-$960.00</div>
+                        <div class="tx-status">Completed</div>
+                    </div>
+
+                </div>
+
+                <div class="transaction">
+
+                    <div class="tx-left">
+                        <div class="tx-icon">
+                            <img src="assets/cash-app.png" alt="Cash App">
+                        </div>
+
+                        <div>
+                            <div class="tx-name">Cash App Deposit</div>
+                            <div class="tx-date">July 26 · 11:15 AM</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="tx-amount">+$1,200.00</div>
+                        <div class="tx-status">Completed</div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+</div>
+
+<!-- WITHDRAWAL FORM MODAL -->
+
+<div class="modal-overlay" id="withdrawalModal">
+
+    <div class="modal withdrawal-modal">
+
+        <div class="modal-icon">🏦</div>
+
+        <h2>Bank Withdrawal</h2>
+
+        <p class="modal-intro">
+            Enter the receiving bank account details below.
+        </p>
+
+        <form id="withdrawalForm">
+
+            <div class="form-group">
+                <label for="transferType">Transfer type</label>
+                <select id="transferType" required>
+                    <option value="ACH">ACH Transfer</option>
+                    <option value="SWIFT">SWIFT Transfer</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="routingNumber">Routing number</label>
+                <input
+                    type="text"
+                    id="routingNumber"
+                    placeholder="Enter routing number"
+                    maxlength="30"
+                    autocomplete="off"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="accountNumber">Account number</label>
+                <input
+                    type="text"
+                    id="accountNumber"
+                    placeholder="Enter account number"
+                    maxlength="34"
+                    autocomplete="off"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="withdrawalAmount">Amount ($)</label>
+                <input
+                    type="number"
+                    id="withdrawalAmount"
+                    placeholder="0.00"
+                    min="0.01"
+                    step="0.01"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="withdrawalMessage">Message (optional)</label>
+                <textarea
+                    id="withdrawalMessage"
+                    placeholder="Add a note..."
+                    maxlength="100"
+                ></textarea>
+            </div>
+
+
+            <p class="withdrawal-error" id="withdrawalError"></p>
+
+            <div class="withdrawal-actions">
+
+                <button
+                    type="button"
+                    class="withdrawal-cancel"
+                    id="cancelWithdrawal"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="submit"
+                    class="withdrawal-submit"
+                    id="submitWithdrawal"
+                >
+                    Continue
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- PROCESSING MODAL -->
+
+<div class="modal-overlay" id="processingModal">
+
+    <div class="modal">
+
+        <div class="processing-spinner"></div>
+
+        <h2>Processing Withdrawal</h2>
+
+        <p>
+            Please wait while your withdrawal is being processed.
+        </p>
+
+    </div>
+
+</div>
+
+<!-- SUCCESS MODAL -->
+
+<div class="modal-overlay" id="withdrawalSuccessModal">
+
+    <div class="modal">
+
+        <div class="success-mark">✓</div>
+
+        <h2>Withdrawal Successful</h2>
+
+        <p>
+            Your bank withdrawal has been completed successfully.
+        </p>
+
+        <h2 id="successAmount" style="color:var(--red);margin-top:15px;">
+            -$0.00
+        </h2>
+
+        <button class="modal-close" id="closeWithdrawalSuccess">
+            Done
+        </button>
+
+    </div>
+
+</div>
+
+<!-- ACTION MODAL -->
+
+<div class="modal-overlay" id="actionModal">
+
+    <div class="modal">
+
+        <div class="modal-icon">!</div>
+
+        <h2>Action unavailable</h2>
+
+        <p>
+            This action is currently unavailable. Please try again in a moment.
+        </p>
+
+        <button class="modal-close" id="closeModal">
+            Okay, understood
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+/* =========================================
+   SUPABASE CONFIGURATION
+========================================= */
+
+const SUPABASE_URL =
+    "https://trxynyegyipoejfrhvxa.supabase.co";
+
+const SUPABASE_KEY =
+    "sb_publishable_QR8UEBuKbvZ4mEKEhZjIJA_gzyMqFe6";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+/* =========================================
+   APPLICATION STATE
+========================================= */
+
+let accountBalance = 8400;
+let currentAccountId = null;
+let currentUser = null;
+let balanceVisible = true;
+let withdrawalProcessing = false;
+
+/* =========================================
+   ELEMENTS
+========================================= */
+
+const loginForm = document.getElementById("loginForm");
+const loginScreen = document.getElementById("loginScreen");
+const app = document.getElementById("app");
+
+const loginError = document.getElementById("loginError");
+const loginCard = document.querySelector(".login-card");
+const loginButton = loginForm.querySelector(".login-btn");
+
+const toggleBalance = document.getElementById("toggleBalance");
+const balanceAmount = document.getElementById("balanceAmount");
+
+const bankWithdrawalBtn =
+    document.getElementById("bankWithdrawalBtn");
+
+const withdrawalModal =
+    document.getElementById("withdrawalModal");
+
+const processingModal =
+    document.getElementById("processingModal");
+
+const withdrawalSuccessModal =
+    document.getElementById("withdrawalSuccessModal");
+
+const withdrawalForm =
+    document.getElementById("withdrawalForm");
+
+const withdrawalError =
+    document.getElementById("withdrawalError");
+
+const submitWithdrawal =
+    document.getElementById("submitWithdrawal");
+
+const recentTransactions =
+    document.getElementById("recentTransactions");
+
+const actionModal =
+    document.getElementById("actionModal");
+
+/* =========================================
+   MONEY FORMATTING
+========================================= */
+
+function formatMoney(amount) {
+
+    return "$" + Number(amount).toLocaleString("en-US", {
+        minimumFractionDigits:2,
+        maximumFractionDigits:2
+    });
+
+}
+
+/* =========================================
+   BALANCE DISPLAY
+========================================= */
+
+function updateBalanceDisplay() {
+
+    balanceAmount.textContent = balanceVisible
+        ? formatMoney(accountBalance)
+        : "••••••••••";
+
+}
+
+updateBalanceDisplay();
+
+toggleBalance.addEventListener("click",function() {
+
+    balanceVisible = !balanceVisible;
+
+    updateBalanceDisplay();
+
+    toggleBalance.textContent = balanceVisible
+        ? "◉ Hide balance"
+        : "◉ Show balance";
+
+});
+
+/* =========================================
+   LOAD ACCOUNT DATA
+========================================= */
+
+async function loadAccountData() {
+
+    if (!currentUser) {
+        throw new Error("No authenticated user.");
+    }
+
+    const {data:account,error:accountError} =
+        await supabaseClient
+            .from("bank_accounts")
+            .select("id,balance")
+            .eq("user_id",currentUser.id)
+            .single();
+
+    if (accountError) {
+        throw accountError;
+    }
+
+    currentAccountId = account.id;
+    accountBalance = Number(account.balance);
+
+    if (!Number.isFinite(accountBalance)) {
+        throw new Error("Invalid account balance.");
+    }
+
+    updateBalanceDisplay();
+
+    await loadTransactions();
+
+}
+
+/* =========================================
+   LOAD TRANSACTIONS
+========================================= */
+
+async function loadTransactions() {
+
+    if (!currentAccountId) {
+        throw new Error("Account is not loaded.");
+    }
+
+    const {data,error} = await supabaseClient
+        .from("bank_transactions")
+        .select("id,transaction_type,amount,message,created_at")
+        .eq("account_id",currentAccountId)
+        .order("created_at",{ascending:false});
+
+    if (error) {
+        throw error;
+    }
+
+    /* Remove previously loaded Supabase rows */
+
+    recentTransactions
+        .querySelectorAll("[data-supabase-transaction]")
+        .forEach(function(row) {
+            row.remove();
+        });
+
+    /* Preserve the original three HTML transactions */
+
+    data.slice().reverse().forEach(function(item) {
+
+        const row = createTransactionRow(
+            item.transaction_type,
+            Number(item.amount),
+            item.message || "",
+            item.created_at
+        );
+
+        row.dataset.supabaseTransaction = "true";
+
+        recentTransactions.prepend(row);
+
+    });
+
+}
+
+/* =========================================
+   CREATE TRANSACTION ROW
+========================================= */
+
+function createTransactionRow(type,amount,message,dateValue) {
+
+    const transaction = document.createElement("div");
+    transaction.className = "transaction";
+
+    const left = document.createElement("div");
+    left.className = "tx-left";
+
+    const icon = document.createElement("div");
+    icon.className = "tx-icon";
+    icon.textContent = "🏦";
+
+    const details = document.createElement("div");
+
+    const name = document.createElement("div");
+    name.className = "tx-name";
+    name.textContent = "Bank Withdrawal (" + type + ")";
+
+    const date = document.createElement("div");
+    date.className = "tx-date";
+
+    const transactionDate = new Date(dateValue);
+
+    date.textContent = Number.isNaN(transactionDate.getTime())
+        ? "Date unavailable"
+        : transactionDate.toLocaleString("en-US",{
+            month:"long",
+            day:"numeric",
+            year:"numeric",
+            hour:"numeric",
+            minute:"2-digit"
+        });
+
+    details.appendChild(name);
+    details.appendChild(date);
+
+    if (message) {
+
+        const note = document.createElement("div");
+        note.className = "tx-date";
+        note.textContent = "Note: " + message;
+
+        details.appendChild(note);
+
+    }
+
+    left.appendChild(icon);
+    left.appendChild(details);
+
+    const right = document.createElement("div");
+
+    const amountElement = document.createElement("div");
+    amountElement.className = "tx-amount debit";
+    amountElement.textContent = "-" + formatMoney(amount);
+
+    const status = document.createElement("div");
+    status.className = "tx-status";
+    status.textContent = "Completed";
+
+    right.appendChild(amountElement);
+    right.appendChild(status);
+
+    transaction.appendChild(left);
+    transaction.appendChild(right);
+
+    return transaction;
+
+}
+
+/* =========================================
+   AUTHENTICATION
+========================================= */
+
+async function showDashboard(user) {
+
+    currentUser = user;
+
+    loginError.style.display = "none";
+
+    loginButton.disabled = true;
+    loginButton.classList.add("is-loading");
+    loginButton.textContent = "Loading account...";
+
+    try {
+
+        await loadAccountData();
+
+        loginButton.classList.remove("is-loading");
+        loginButton.classList.add("is-success");
+        loginButton.textContent = "✓ Login successful";
+
+        setTimeout(function() {
+
+            app.classList.remove("hidden");
+            app.classList.add("dashboard-enter");
+
+            loginScreen.classList.add("is-leaving");
+
+            setTimeout(function() {
+                loginScreen.classList.add("hidden");
+            },500);
+
+        },550);
+
+    } catch (error) {
+
+        console.error("Account loading error:",error);
+
+        loginButton.disabled = false;
+        loginButton.classList.remove("is-loading","is-success");
+        loginButton.textContent = "Sign In";
+
+        loginError.textContent =
+            "Unable to load your account. Please try again.";
+
+        loginError.style.display = "block";
+
+        currentUser = null;
+        currentAccountId = null;
+
+        await supabaseClient.auth.signOut();
+
+    }
+
+}
+
+loginForm.addEventListener("submit",async function(event) {
+
+    event.preventDefault();
+
+    if (loginButton.disabled) return;
+
+    const email =
+        document.getElementById("email").value.trim();
+
+    const password =
+        document.getElementById("password").value;
+
+    loginError.style.display = "none";
+
+    loginButton.disabled = true;
+    loginButton.classList.add("is-loading");
+    loginButton.textContent = "Signing in...";
+
+    try {
+
+        const {data,error} =
+            await supabaseClient.auth.signInWithPassword({
+                email:email,
+                password:password
+            });
+
+        if (error) throw error;
+
+        loginCard.classList.remove("shake");
+
+        await showDashboard(data.user);
+
+    } catch (error) {
+
+        console.error("Login error:",error);
+
+        loginButton.disabled = false;
+        loginButton.classList.remove("is-loading","is-success");
+        loginButton.textContent = "Sign In";
+
+        loginError.textContent =
+            "Incorrect email or password. Please try again.";
+
+        loginError.style.display = "block";
+
+        loginCard.classList.remove("shake");
+        void loginCard.offsetWidth;
+        loginCard.classList.add("shake");
+
+    }
+
+});
+
+/* =========================================
+   WITHDRAWAL MODAL
+========================================= */
+
+bankWithdrawalBtn.addEventListener("click",function() {
+
+    if (withdrawalProcessing) return;
+
+    withdrawalForm.reset();
+
+    withdrawalError.textContent = "";
+    withdrawalError.style.display = "none";
+
+    withdrawalModal.classList.add("show");
+
+});
+
+document.getElementById("cancelWithdrawal")
+.addEventListener("click",function() {
+
+    withdrawalModal.classList.remove("show");
+
+});
+
+withdrawalModal.addEventListener("click",function(event) {
+
+    if (event.target === withdrawalModal) {
+        withdrawalModal.classList.remove("show");
+    }
+
+});
+
+/* =========================================
+   WITHDRAWAL ERROR
+========================================= */
+
+function showWithdrawalError(message) {
+
+    withdrawalError.textContent = message;
+    withdrawalError.style.display = "block";
+
+}
+
+/* =========================================
+   WITHDRAWAL SUBMISSION
+========================================= */
+
+withdrawalForm.addEventListener("submit",async function(event) {
+
+    event.preventDefault();
+
+    if (withdrawalProcessing) return;
+
+    const transferType =
+        document.getElementById("transferType").value;
+
+    const routingNumber =
+        document.getElementById("routingNumber").value.trim();
+
+    const accountNumber =
+        document.getElementById("accountNumber").value.trim();
+
+    const amount =
+        Number(document.getElementById("withdrawalAmount").value);
+
+    const message =
+        document.getElementById("withdrawalMessage").value.trim();
+
+    withdrawalError.style.display = "none";
+    withdrawalError.textContent = "";
+
+    if (!routingNumber || !accountNumber) {
+
+        showWithdrawalError(
+            "Please enter the routing number and account number."
+        );
+
+        return;
+
+    }
+
+    if (!Number.isFinite(amount) || amount <= 0) {
+
+        showWithdrawalError("Please enter a valid withdrawal amount.");
+
+        return;
+
+    }
+
+    const amountInCents = Math.round(amount * 100);
+    const balanceInCents = Math.round(accountBalance * 100);
+
+    if (amountInCents > balanceInCents) {
+
+        showWithdrawalError(
+            "Insufficient balance. Your available balance is " +
+            formatMoney(accountBalance) + "."
+        );
+
+        return;
+
+    }
+
+    if (!currentAccountId) {
+
+        showWithdrawalError(
+            "Your account has not loaded. Please sign in again."
+        );
+
+        return;
+
+    }
+
+    withdrawalProcessing = true;
+
+    submitWithdrawal.disabled = true;
+    submitWithdrawal.textContent = "Processing...";
+
+    withdrawalModal.classList.remove("show");
+    processingModal.classList.add("show");
+
+    try {
+
+        /* The account and routing numbers are not sent
+           to Supabase and are not stored.
+        */
+
+        const {data,error} = await supabaseClient.rpc(
+            "withdraw_demo",
+            {
+                p_amount:amountInCents / 100,
+                p_transaction_type:transferType,
+                p_message:message || null
+            }
+        );
+
+        if (error) throw error;
+
+        accountBalance = Number(data);
+
+        if (!Number.isFinite(accountBalance)) {
+            throw new Error("Could not confirm the updated balance.");
+        }
+
+        updateBalanceDisplay();
+
+        await loadTransactions();
+
+        processingModal.classList.remove("show");
+
+        document.getElementById("successAmount").textContent =
+            "-" + formatMoney(amount);
+
+        withdrawalSuccessModal.classList.add("show");
+
+        withdrawalForm.reset();
+
+        document.getElementById("routingNumber").value = "";
+        document.getElementById("accountNumber").value = "";
+
+    } catch (error) {
+
+        console.error("Withdrawal error:",error);
+
+        processingModal.classList.remove("show");
+        withdrawalModal.classList.add("show");
+
+        showWithdrawalError(
+            error.message || "The withdrawal could not be completed."
+        );
+
+        try {
+            await loadAccountData();
+        } catch (refreshError) {
+            console.error("Balance refresh error:",refreshError);
+        }
+
+    } finally {
+
+        withdrawalProcessing = false;
+
+        submitWithdrawal.disabled = false;
+        submitWithdrawal.textContent = "Continue";
+
+    }
+
+});
+
+/* =========================================
+   SUCCESS MODAL
+========================================= */
+
+document.getElementById("closeWithdrawalSuccess")
+.addEventListener("click",function() {
+
+    withdrawalSuccessModal.classList.remove("show");
+
+});
+
+/* =========================================
+   ACTION MODAL
+========================================= */
+
+document.querySelectorAll("[data-action]")
+.forEach(function(item) {
+
+    item.addEventListener("click",function() {
+        actionModal.classList.add("show");
+    });
+
+});
+
+document.getElementById("closeModal")
+.addEventListener("click",function() {
+
+    actionModal.classList.remove("show");
+
+});
+
+actionModal.addEventListener("click",function(event) {
+
+    if (event.target === actionModal) {
+        actionModal.classList.remove("show");
+    }
+
+});
+
+/* =========================================
+   LOGOUT
+========================================= */
+
+document.getElementById("logoutBtn")
+.addEventListener("click",async function() {
+
+    const {error} = await supabaseClient.auth.signOut();
+
+    if (error) {
+
+        alert("Unable to log out. Please try again.");
+
+        return;
+
+    }
+
+    currentUser = null;
+    currentAccountId = null;
+
+    app.classList.add("hidden");
+    app.classList.remove("dashboard-enter");
+
+    loginScreen.classList.remove("hidden");
+    loginScreen.classList.remove("is-leaving");
+
+    loginCard.classList.remove("shake");
+
+    loginButton.disabled = false;
+    loginButton.classList.remove("is-loading","is-success");
+    loginButton.textContent = "Sign In";
+
+    document.getElementById("email").value = "";
+    document.getElementById("password").value = "";
+
+});
+
+/* =========================================
+   RESTORE EXISTING LOGIN SESSION
+========================================= */
+
+async function checkExistingSession() {
+
+    try {
+
+        const {data,error} =
+            await supabaseClient.auth.getSession();
+
+        if (error) throw error;
+
+        if (data.session) {
+            await showDashboard(data.session.user);
+        }
+
+    } catch (error) {
+
+        console.error("Session check error:",error);
+
+    }
+
+}
+
+checkExistingSession();
+
+</script>
+
+</body>
+</html>
